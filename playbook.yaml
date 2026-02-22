@@ -1,0 +1,9 @@
+- name: Test
+  hosts: web
+  tasks:
+    - name: Ping the hosts
+      ansible.builtin.ping:
+
+    - name: Print message
+      ansible.builtin.debug:
+        msg: Everything seems fine
