@@ -1,9 +1,94 @@
 - name: Test
-  hosts: web
+  hosts: webservers
+  remote_user: ubuntu
+  become: true
+  
   tasks:
-    - name: Ping the hosts
+
+    - name: Nginx installation
+      ansible.builtin.apt:
+        name: nginx
+        update_cache: yes
+        state: present
+      become: true
+
+    - name: Start systemctl 
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: yes
+
+    - name: Deploy conf
+      ansible.builtin.template:
+        src: templates/nginx.conf.j2
+        dest: /etc/nginx/sites-available/mysite
+      become: true
+
+    - name: Enable site
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/mysite
+        dest: /etc/nginx/sites-enabled/mysite
+        state: link
+        force: yes
+      
+    - name: Create web directory
+      ansible.builtin.file:
+        path: /var/www/mysite
+        state: directory
+
+    - name: Deploy index.html
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: /var/www/mysite/index.html
+
+    - name: Reload systemctl 
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
+        enabled: yes
+
+    - name: Directoy creation
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+      loop:
+        - /etc/ssl/private
+        - /etc/ssl/certs
+
+    - name: Generate private key
+      community.crypto.openssl_privatekey:
+        path: /etc/ssl/private/nginx.key
+
+    - name: Generate CSR
+      community.crypto.openssl_csr:
+        path: /etc/ssl/certs/nginx.csr
+        privatekey_path: /etc/ssl/private/nginx.key
+        common_name: "{{ inventory_hostname }}"
+    
+    - name: Generate self-signed certificate
+      community.crypto.x509_certificate:
+        path: /etc/ssl/certs/nginx.crt
+        privatekey_path: /etc/ssl/private/nginx.key
+        csr_path: /etc/ssl/certs/nginx.csr
+        provider: selfsigned
+
+    - name: Ping all nodes...
       ansible.builtin.ping:
+      register: ping_result
 
     - name: Print message
       ansible.builtin.debug:
-        msg: Everything seems fine
+        var: ping_result
+
+    - name: Check nginx response
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}"
+        status_code: 200
+
+    - name: Check HTTPS response
+      ansible.builtin.uri:
+        url: "https://{{ ansible_host }}"
+        status_code: 200
+        validate_certs: no
+
+
