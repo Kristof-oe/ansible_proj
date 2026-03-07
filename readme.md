@@ -1,6 +1,6 @@
 # Ansible project
 
-### This project manly focus making webservers and its security by ssl automation via ansible 
+### This project mainly focuses making webservers and its security by ssl automation via ansible 
 ***
 
 *Before that, its recommended to download community cripyo via requirements.yaml making sure ssl set up*
